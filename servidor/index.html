@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardián de Aves en Peligro de Extinción: Comedero inteligente con machine learning y analítica en tiempo real</title>
+<script type="importmap">{"imports":{"three":"/static/vendor/three.module.js"}}</script>
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 500; font-display: swap; src: url(/static/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(/static/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(/static/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
+
+  :root { --naranja: #f06b30; --condensada: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; }
+  html[data-tema="oscuro"] {
+    color-scheme: dark;
+    --fondo: #1d1b18; --panel: #25221e; --tinta: #ece5d7; --apagado: #a69d8b; --linea: #4b453b; --rejilla: rgba(236,229,215,.043);
+    --sign: #ece5d7; --sign-tinta: #1d1b18; --sign-apagado: #4b453b;
+  }
+  html[data-tema="claro"] {
+    color-scheme: light;
+    --fondo: #ece5d7; --panel: #f6f1e6; --tinta: #1d1b18; --apagado: #5e5748; --linea: #b8ae99; --rejilla: rgba(29,27,24,.05);
+    --sign: #1d1b18; --sign-tinta: #ece5d7; --sign-apagado: #a69d8b;
+  }
+  * { box-sizing: border-box; border-radius: 0; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; padding: 0 16px; color: var(--tinta); background-color: var(--fondo);
+    background-image: linear-gradient(var(--rejilla) 1px, transparent 1px), linear-gradient(90deg, var(--rejilla) 1px, transparent 1px);
+    background-size: 24px 24px; font: 14px/1.5 "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  h1, h2, h3, .btn, .tab b, .ceja, .etiqueta-cond, th, .seg button { font-family: var(--condensada); text-transform: uppercase; }
+  h1 { font-size: clamp(32px, 5vw, 44px); line-height: 1.05; letter-spacing: .02em; font-weight: 700; }
+  h2 { font-size: 20px; line-height: 1.1; letter-spacing: .02em; font-weight: 700; }
+  h3 { font-size: 20px; line-height: 1.1; letter-spacing: .02em; font-weight: 700; }
+  a { color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
+  .ancho { max-width: 1240px; margin: 0 auto; }
+
+  .signband { margin: 0 -16px; padding: 12px 16px; background: var(--sign); color: var(--sign-tinta); border-bottom: 6px solid var(--naranja); }
+  .signband .ancho { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; }
+  .sign-id { display: flex; flex: 1 1 320px; gap: 12px; align-items: center; text-decoration: none; min-width: 0; }
+  .logo-utec { display: block; flex: none; height: 48px; width: auto; }
+  /* Contorno blanco cuando el logo negro va sobre fondo oscuro. */
+  html[data-tema="oscuro"] .equipo-cab img, html[data-tema="claro"] .signband .logo-utec {
+    filter: drop-shadow(.6px 0 0 #fff) drop-shadow(-.6px 0 0 #fff) drop-shadow(0 .6px 0 #fff) drop-shadow(0 -.6px 0 #fff);
+  }
+  .aviso-prueba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 12px; padding: 8px 12px; background: var(--naranja); color: #1d1b18; font-weight: 500; }
+  .aviso-prueba b { font-family: var(--condensada); text-transform: uppercase; font-size: 18px; letter-spacing: .04em; margin-right: 8px; }
+  .aviso-prueba .btn { border-color: #1d1b18; color: #1d1b18; }
+  .aviso-prueba .btn:hover { background: #1d1b18; color: var(--naranja); }
+  .equipo-roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rol { padding: 12px; border-right: 1px solid var(--linea); min-width: 0; }
+  .rol:last-child { border-right: 0; }
+  .rol h3 { font-size: 18px; margin-top: 8px; }
+  .rol h3 + h3 { margin-top: 10px; }
+  .equipo-cab { justify-content: space-between; }
+  .equipo-cab img { height: 76px; width: auto; }
+  @media (max-width: 860px) { .equipo-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rol:nth-child(2) { border-right: 0; } .rol { border-bottom: 1px solid var(--linea); } }
+  @media (max-width: 480px) { .equipo-roles { grid-template-columns: minmax(0, 1fr); } .rol { border-right: 0; } }
+  .sign-titulo { display: block; font-family: var(--condensada); text-transform: uppercase; font-size: clamp(19px, 3vw, 26px); font-weight: 700; letter-spacing: .03em; line-height: 1.1; }
+  .sign-sub { font-size: 12px; color: var(--sign-apagado); }
+  .sign-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bandera { border: 1.33px solid var(--naranja); padding: 3px 8px; font-family: var(--condensada); text-transform: uppercase; font-weight: 600; letter-spacing: .04em; font-size: 15px; display: inline-flex; gap: 7px; align-items: center; }
+  .punto { width: 8px; height: 8px; background: var(--apagado); }
+  .bandera[data-tipo="bien"] .punto { background: #62b582; }
+  .bandera[data-tipo="critico"] .punto { background: #e0524d; }
+
+  .btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: transparent; border: 1.33px solid var(--tinta); color: var(--tinta); padding: 7px 12px; font-size: 16px; font-weight: 600; letter-spacing: .04em; line-height: 1.1; transition: background .12s, color .12s; }
+  .btn:hover:not(:disabled) { background: var(--tinta); color: var(--fondo); }
+  .signband .btn { border-color: var(--sign-tinta); color: var(--sign-tinta); }
+  .signband .btn:hover { background: var(--sign-tinta); color: var(--sign); }
+  .signband .btn.relleno { background: var(--sign-tinta); color: var(--sign); }
+  .btn.naranja { background: var(--naranja); border-color: var(--naranja); color: #1d1b18; }
+  .btn.naranja:hover:not(:disabled) { background: #ff8450; border-color: #ff8450; color: #1d1b18; }
+  .btn:disabled { cursor: not-allowed; opacity: .42; }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 16px; background: var(--panel); border: 1.33px solid var(--tinta); }
+  .tab { padding: 8px 12px; text-decoration: none; border-right: 1px solid var(--linea); min-width: 0; }
+  .tab:last-child { border-right: 0; }
+  .tab b { display: block; font-size: 16px; font-weight: 600; letter-spacing: .04em; line-height: 1.3; color: var(--apagado); }
+  .tab span { display: block; font-size: 12px; color: var(--apagado); line-height: 1.3; }
+  .tab:hover b { color: var(--tinta); }
+  .tab[aria-current="page"] { background: var(--naranja); }
+  .tab[aria-current="page"] b, .tab[aria-current="page"] span { color: #1d1b18; }
+  @media (max-width: 760px) { .tabs { grid-auto-flow: column; grid-auto-columns: 150px; grid-template-columns: none; overflow-x: auto; } }
+
+  .cabeza { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; padding: 22px 0 14px; border-bottom: 1.33px solid var(--tinta); margin-bottom: 16px; }
+  .ceja { font-size: 15px; font-weight: 600; letter-spacing: .08em; color: var(--apagado); }
+  .bajada { color: var(--apagado); margin-top: 8px; max-width: 660px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .rejilla { display: grid; gap: 16px; align-items: start; }
+  .r-principal { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+  .r-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .r-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .columna { display: grid; gap: 16px; min-width: 0; }
+  @media (max-width: 900px) { .r-principal, .r-dos, .r-tres { grid-template-columns: minmax(0, 1fr); } }
+  .bloque { margin-top: 16px; }
+
+  .panel { background: var(--panel); border: 1.33px solid var(--tinta); min-width: 0; }
+  .panel-cab { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--linea); }
+  .icono-caja { display: grid; place-items: center; width: 34px; height: 34px; background: var(--tinta); color: var(--panel); flex: none; }
+  .icono-caja svg, .herr svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .panel-cab .titulos { flex: 1 1 200px; min-width: 0; }
+  .sub { color: var(--apagado); font-size: 12px; }
+  .panel-cuerpo { padding: 12px; }
+
+  .seg { display: inline-flex; border: 1.33px solid var(--tinta); }
+  .seg button { cursor: pointer; background: transparent; border: 0; padding: 4px 11px; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+  .seg button[aria-pressed="true"] { background: var(--tinta); color: var(--panel); }
+
+  .escena { position: relative; height: 500px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: linear-gradient(var(--rejilla) 1px, transparent 1px), linear-gradient(90deg, var(--rejilla) 1px, transparent 1px); background-size: 24px 24px; }
+  .escena.baja { height: 300px; }
+  .escena canvas { display: block; }
+  .escena:fullscreen { height: 100vh; background-color: var(--fondo); }
+  @media (max-width: 640px) { .escena { height: 400px; } }
+  .marca { position: absolute; left: 12px; top: 10px; display: flex; gap: 10px; align-items: center; font-size: 11px; letter-spacing: .08em; color: var(--apagado); text-transform: uppercase; pointer-events: none; }
+  .marca::before { content: ""; width: 8px; height: 8px; background: var(--naranja); }
+  .herramientas { position: absolute; right: 10px; top: 10px; display: grid; background: var(--panel); border: 1.33px solid var(--tinta); }
+  .herr { cursor: pointer; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-bottom: 1px solid var(--linea); background: transparent; font-size: 18px; }
+  .herr:last-child { border-bottom: 0; }
+  .herr:hover { background: var(--naranja); color: #1d1b18; }
+  .pines { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pin { position: absolute; left: 0; top: 0; white-space: nowrap; background: var(--panel); border: 1px solid var(--linea); color: var(--tinta); font-size: 11px; padding: 1px 6px; }
+  .pin-n { pointer-events: auto; cursor: pointer; position: absolute; left: 0; top: 0; min-width: 24px; height: 24px; padding: 0 5px; border: 1.33px solid #1d1b18; background: var(--naranja); color: #1d1b18; font-size: 12px; font-weight: 600; }
+  .pin-n:hover, .pin-n[aria-pressed="true"] { background: #ece5d7; }
+  .pista { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 12px; border-top: 1px solid var(--linea); font-size: 12px; color: var(--apagado); }
+  #simMsg { color: var(--tinta); }
+  #simMsg[data-tipo="mal"] { color: #ff8f7d; }
+
+  .franja { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1.33px solid var(--tinta); }
+  .dato { padding: 10px 12px; border-right: 1px solid var(--linea); min-width: 0; }
+  .dato:last-child { border-right: 0; }
+  .dato b { display: block; font-family: var(--condensada); font-size: 30px; line-height: 1.05; font-weight: 700; }
+  .dato span { color: var(--apagado); font-size: 12px; }
+  @media (max-width: 520px) { .franja { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dato:nth-child(2) { border-right: 0; } }
+
+  .marco { position: relative; aspect-ratio: 4 / 3; background: #14130f; display: grid; place-items: center; overflow: hidden; }
+  .marco img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sin-senal { color: #a69d8b; font-size: 13px; padding: 20px; text-align: center; }
+  .chip-vivo { position: absolute; left: 8px; top: 8px; background: var(--naranja); color: #1d1b18; font-family: var(--condensada); font-weight: 700; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; padding: 1px 8px; }
+
+  .piso { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--linea); }
+  .piso:last-child { border-bottom: 0; }
+  .piso.abierta { background: rgba(240,107,48,.16); }
+  .numero { display: grid; place-items: center; width: 40px; height: 40px; border: 1.33px solid var(--tinta); font-family: var(--condensada); font-weight: 700; font-size: 18px; }
+  .piso.abierta .numero { background: var(--naranja); color: #1d1b18; border-color: var(--naranja); }
+  .nombre-piso { font-family: var(--condensada); text-transform: uppercase; font-size: 18px; font-weight: 600; letter-spacing: .03em; }
+  .estado-piso { color: var(--apagado); font-size: 12px; margin-left: 6px; }
+  .detalle-piso { color: var(--apagado); font-size: 12px; overflow-wrap: anywhere; }
+  .mensaje { min-height: 34px; padding: 8px 12px; border-top: 1px solid var(--linea); font-size: 12px; color: var(--apagado); }
+
+  .crema { background: #ece5d7; color: #1d1b18; border-bottom: 6px solid var(--naranja); padding: 14px; }
+  .crema .ceja { color: #4b453b; }
+  .crema .icono-caja { background: var(--naranja); color: #1d1b18; margin-bottom: 10px; }
+  .crema h2 { font-size: 26px; margin-top: 4px; overflow-wrap: anywhere; }
+  .crema p { color: #3a352c; margin-top: 8px; }
+  .crema a.btn { margin-top: 12px; }
+  .crema img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; margin-bottom: 10px; }
+  .crema dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin-top: 8px; font-size: 13px; }
+  .crema dt { color: #5e5748; }
+
+  .pasos { display: grid; gap: 12px; padding: 12px; }
+  .paso { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; }
+  .paso i { display: grid; place-items: center; height: 26px; border: 1.33px solid var(--tinta); font-style: normal; font-size: 12px; }
+  .paso h3 { font-size: 17px; }
+  .paso p { color: var(--apagado); font-size: 13px; margin-top: 2px; }
+
+  .controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; padding: 12px; border-top: 1px solid var(--linea); }
+  .control label, .etiqueta-cond { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--apagado); }
+  .control output { color: var(--tinta); font-weight: 600; }
+  .control input[type=range] { width: 100%; accent-color: var(--naranja); margin: 4px 0 0; }
+  select { width: 100%; margin-top: 4px; padding: 5px 8px; background: var(--panel); border: 1.33px solid var(--tinta); }
+  .marcas { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 12px; border-top: 1px solid var(--linea); align-items: center; }
+  .marcas label { display: inline-flex; gap: 6px; align-items: center; font-family: var(--condensada); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; font-size: 15px; }
+  .marcas input { accent-color: var(--naranja); width: 15px; height: 15px; }
+  .lectura { margin-left: auto; font-size: 12px; color: var(--apagado); }
+  .lectura b { color: var(--tinta); }
+
+  .resultados { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); border-top: 1px solid var(--linea); }
+  .resultados .dato { border-bottom: 1px solid var(--linea); }
+  .resultados .dato b { font-size: 24px; }
+  .formula { display: block; padding: 8px 12px; border-top: 1px solid var(--linea); font-size: 13px; color: var(--tinta); overflow-x: auto; white-space: nowrap; }
+  .texto { color: var(--apagado); font-size: 13px; }
+  .texto + .texto { margin-top: 8px; }
+  .texto strong { color: var(--tinta); font-weight: 600; }
+  .onda { display: block; width: 100%; height: 86px; }
+  .barra-p { display: grid; grid-template-columns: 140px minmax(0, 1fr) 52px; gap: 8px; align-items: center; font-size: 12px; margin-top: 6px; }
+  .barra-p .pista-p { height: 14px; position: relative; border-left: 1px solid var(--apagado); }
+  .barra-p .relleno { height: 100%; background: var(--naranja); }
+  .umbral-linea { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: var(--tinta); }
+  .veredicto { padding: 10px 12px; border-top: 1px solid var(--linea); font-family: var(--condensada); text-transform: uppercase; font-size: 20px; font-weight: 700; letter-spacing: .03em; }
+  .flujo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); overflow-x: auto; }
+  .flujo div { padding: 10px 12px; border-right: 1px solid var(--linea); }
+  .flujo div:last-child { border-right: 0; }
+  .flujo b { display: block; font-family: var(--condensada); text-transform: uppercase; font-size: 17px; font-weight: 600; }
+  .flujo small { color: var(--naranja); font-size: 11px; }
+  .flujo span { color: var(--apagado); font-size: 12px; }
+  .refs { padding: 12px 12px 12px 30px; list-style: decimal; color: var(--apagado); font-size: 13px; display: grid; gap: 6px; margin: 0; }
+
+  .barras { display: grid; gap: 8px; padding: 12px; }
+  .fila-barra { display: grid; grid-template-columns: minmax(90px, 24%) minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+  .fila-barra .nombre { color: var(--apagado); overflow-wrap: anywhere; }
+  .riel { display: flex; align-items: center; gap: 7px; border-left: 1px solid var(--apagado); }
+  .barra-h { height: 18px; background: var(--naranja); min-width: 2px; }
+  .riel b { font-weight: 600; }
+  .grafico { padding: 12px; }
+  .columnas { display: flex; align-items: stretch; gap: 3px; height: 150px; margin-top: 18px; border-bottom: 1px solid var(--apagado); }
+  .col { position: relative; flex: 1 1 0; min-width: 0; display: flex; justify-content: center; align-items: flex-end; }
+  .barra-v { width: 100%; max-width: 24px; background: var(--naranja); }
+  .col:hover .barra-v { background: #ff8450; }
+  .tapa { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 600; }
+  .eje { display: flex; gap: 3px; margin-top: 4px; color: var(--apagado); font-size: 11px; }
+  .eje span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
+  #tip { position: fixed; z-index: 9; pointer-events: none; background: var(--tinta); color: var(--fondo); font-size: 12px; padding: 3px 8px; white-space: nowrap; transform: translate(-50%, -130%); }
+  details { padding: 0 12px 12px; color: var(--apagado); font-size: 12px; }
+  summary { cursor: pointer; }
+  .tabla-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { text-align: left; font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--apagado); white-space: nowrap; }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--linea); }
+  td { white-space: nowrap; }
+  td img { width: 64px; height: 48px; object-fit: cover; display: block; }
+  .chip { border: 1px solid var(--linea); padding: 0 6px; font-size: 12px; }
+  .chip.manual { border-color: var(--naranja); color: var(--naranja); }
+  .vacio { color: var(--apagado); padding: 12px; font-size: 13px; }
+
+  dialog { border: 0; padding: 0; width: min(420px, calc(100vw - 32px)); background: #ece5d7; color: #1d1b18; border-bottom: 6px solid var(--naranja); }
+  dialog::backdrop { background: rgba(10,9,8,.72); }
+  .dlg { padding: 20px; }
+  .dlg h2 { font-size: 30px; margin-top: 4px; }
+  .dlg p { margin-top: 6px; color: #3a352c; font-size: 13px; }
+  .dlg label { display: block; margin-top: 14px; font-size: 12px; }
+  .dlg input { width: 100%; margin-top: 4px; padding: 8px 10px; border: 1.33px solid #1d1b18; background: #fff; color: #1d1b18; }
+  #errorAcceso { color: #a32417; min-height: 20px; }
+  .dlg .acciones { justify-content: flex-end; margin-top: 8px; }
+  .dlg .btn { border-color: #1d1b18; color: #1d1b18; }
+  .dlg .btn:hover { background: #1d1b18; color: #ece5d7; }
+  .dlg .btn.naranja { border-color: var(--naranja); }
+  .dlg .btn.naranja:hover { background: #ff8450; color: #1d1b18; border-color: #ff8450; }
+  .dlg ol { margin: 10px 0 0; padding-left: 20px; font-size: 13px; display: grid; gap: 6px; }
+
+  footer { color: var(--apagado); font-size: 12px; padding: 16px 0 32px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="signband">
+  <div class="ancho">
+    <a class="sign-id" href="#comedero" aria-label="Inicio">
+      <img class="logo-utec" src="/static/utec.png" alt="UTEC, Universidad de Ingeniería y Tecnología">
+      <span><span class="sign-titulo">Guardián de Aves en Peligro de Extinción</span><span class="sign-sub">Comedero inteligente con machine learning y analítica en tiempo real</span></span>
+    </a>
+    <div class="sign-tools">
+      <span id="placa" class="bandera" role="status"><span class="punto"></span><span id="placaTexto">Conectando…</span></span>
+      <button class="btn" id="btnPrueba" type="button">Modo prueba</button>
+      <button class="btn" id="btnGuia" type="button">Cómo funciona</button>
+      <button class="btn" id="btnSesion" type="button">Entrar</button>
+      <button class="btn relleno" id="btnTema" type="button">Tema claro</button>
+    </div>
+  </div>
+</header>
+
+<div class="ancho">
+  <nav class="tabs" aria-label="Secciones">
+    <a class="tab" href="#comedero"><b>Mi comedero</b><span>monitoreo en 3D</span></a>
+    <a class="tab" href="#laboratorio"><b>Laboratorio 3D</b><span>anatomía y vuelo</span></a>
+    <a class="tab" href="#bioingenieria"><b>Bioingeniería</b><span>energía y actuador</span></a>
+    <a class="tab" href="#informatica"><b>Informática</b><span>del píxel a la orden</span></a>
+    <a class="tab" href="#datos"><b>Datos</b><span>análisis e historial</span></a>
+  </nav>
+
+  <div id="avisoPrueba" class="aviso-prueba" role="status" hidden>
+    <span><b>Modo prueba</b>Datos ficticios. No mueve la maqueta ni guarda en la base de datos.</span>
+    <button id="btnSalirPrueba" class="btn" type="button">Salir</button>
+  </div>
+
+  <main>
+    <!-- MI COMEDERO -->
+    <div class="vista" id="v-comedero" hidden>
+      <div class="cabeza">
+        <div>
+          <p class="ceja">Explorador del comedero</p>
+          <h1>Cada visita, en perspectiva.</h1>
+          <p class="bajada">Observa el edificio de tres pisos, abre sus compuertas y sigue en vivo qué ave llegó y a qué hora.</p>
+        </div>
+        <div class="acciones">
+          <a class="btn" href="#datos">Ver datos</a>
+          <a class="btn naranja" href="#laboratorio">Abrir laboratorio</a>
+        </div>
+      </div>
+      <div class="rejilla r-principal">
+        <section class="panel">
+          <div class="panel-cab">
+            <span class="icono-caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+            <div class="titulos"><h2>Tu comedero, en perspectiva</h2><p class="sub">Lleva un ave hasta su nivel con el mouse o el dedo.</p></div>
+          </div>
+          <div class="escena" id="escenaEdificio">
+            <div class="marca">Modelo ilustrativo</div>
+            <div class="pines" id="pinesEdificio"></div>
+            <div class="herramientas">
+              <button class="herr" id="edIso" type="button" aria-label="Vista isométrica" title="Vista isométrica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></button>
+              <button class="herr" id="edTop" type="button" aria-label="Vista superior" title="Vista superior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+              <button class="herr" id="edMas" type="button" aria-label="Acercar" title="Acercar">+</button>
+              <button class="herr" id="edMenos" type="button" aria-label="Alejar" title="Alejar">−</button>
+              <button class="herr" id="edFull" type="button" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            </div>
+          </div>
+          <div class="pista"><span>Arrastra para girar · Rueda para acercar</span><span id="simMsg" role="status">Simulación: no mueve la compuerta real.</span></div>
+          <div class="franja">
+            <div class="dato"><b id="iHoy">0</b><span>visitas hoy</span></div>
+            <div class="dato"><b id="iTotal">0</b><span>visitas totales</span></div>
+            <div class="dato"><b id="iAves">0</b><span>aves distintas</span></div>
+            <div class="dato"><b id="iManual">0</b><span>aperturas manuales</span></div>
+          </div>
+        </section>
+
+        <div class="columna">
+          <section class="panel">
+            <div class="panel-cab">
+              <div class="titulos"><h2>Cámara</h2><p class="sub">Una imagen por segundo.</p></div>
+              <button class="btn" id="btnVivo" type="button">Pausar</button>
+            </div>
+            <div class="marco">
+              <img id="vivoImg" alt="Imagen en vivo de la cámara del comedero" hidden>
+              <p id="sinSenal" class="sin-senal">Esperando imagen de la cámara…</p>
+              <span id="marcaVivo" class="chip-vivo" hidden>En vivo</span>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-cab"><div class="titulos"><h2>Compuertas</h2><p class="sub">Abre 3 segundos y cierra sola.</p></div></div>
+            <ul id="pisos"></ul>
+            <p id="mensaje" class="mensaje" role="status"></p>
+          </section>
+        </div>
+      </div>
+      <div class="rejilla r-dos bloque">
+        <section class="crema" id="ultima">
+          <p class="ceja">Última detección</p>
+          <h2>Sin visitas todavía</h2>
+          <p>Cuando la cámara reconozca un ave, su foto aparecerá aquí.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><h2>Un comedero para explorar.</h2></div>
+          <div class="pasos">
+            <div class="paso"><i>01</i><div><h3>Gira y acércate</h3><p>Arrastra el espacio y cambia el punto de vista.</p></div></div>
+            <div class="paso"><i>02</i><div><h3>Lleva un ave a su piso</h3><p>Suelta un ave frente a una compuerta y mira si su clase la abre.</p></div></div>
+            <div class="paso"><i>03</i><div><h3>Abre una compuerta</h3><p>Con la contraseña, el botón mueve el servo real. En Modo prueba todo se simula y el ave se acerca a comer.</p></div></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- LABORATORIO -->
+    <div class="vista" id="v-laboratorio" hidden>
+      <div class="cabeza">
+        <div>
+          <p class="ceja">Laboratorio de biomecánica</p>
+          <h1>El vuelo, a cámara lenta.</h1>
+          <p class="bajada">Compara las tres especies, sepáralas en piezas y cambia los parámetros de su aleteo para estudiar cómo se sostienen en el aire.</p>
+        </div>
+        <div class="acciones">
+          <div class="seg" role="group" aria-label="Qué mueve el arrastre">
+            <button id="modoAve" type="button" aria-pressed="true">Mover ave</button>
+            <button id="modoPiezas" type="button" aria-pressed="false">Mover piezas</button>
+          </div>
+          <button class="btn" id="btnSeparar" type="button" hidden>Separar piezas</button>
+          <button class="btn" id="btnCentrar" type="button">Centrar</button>
+        </div>
+      </div>
+      <div class="rejilla r-principal">
+        <section class="panel">
+          <div class="escena" id="escenaLab">
+            <div class="marca">Modelo ilustrativo · proporciones no a escala</div>
+            <div class="pines" id="pinesLab"></div>
+            <div class="herramientas">
+              <button class="herr" id="labMas" type="button" aria-label="Acercar" title="Acercar">+</button>
+              <button class="herr" id="labMenos" type="button" aria-label="Alejar" title="Alejar">−</button>
+              <button class="herr" id="labFull" type="button" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            </div>
+          </div>
+          <div class="pista"><span>Arrastra el ave para moverla · El fondo para girar · Toca un número para estudiar esa parte</span></div>
+          <div class="marcas">
+            <label><input type="checkbox" id="chkVectores" checked>Fuerzas</label>
+            <label><input type="checkbox" id="chkTraza" checked>Trayectoria</label>
+            <label><input type="checkbox" id="chkOrganos">Órganos</label>
+            <label><input type="checkbox" id="chkCamara">Ver como cámara</label>
+            <span class="lectura">Fase <b id="leeFase">—</b> · L/peso <b id="leeL">—</b></span>
+          </div>
+          <div class="controles">
+            <div class="control"><label for="selEspecie">Especie</label><select id="selEspecie"></select></div>
+            <div class="control"><label for="labF">Frecuencia <output id="labFv"></output></label><input id="labF" type="range" min="5" max="30" step="1"></div>
+            <div class="control"><label for="labAmp">Amplitud <output id="labAmpv"></output></label><input id="labAmp" type="range" min="60" max="150" step="1"></div>
+            <div class="control"><label for="labLenta">Cámara lenta <output id="labLentav"></output></label><input id="labLenta" type="range" min="0" max="3" step="1" value="1"></div>
+            <div class="control" id="ctlFs" hidden><label for="labFs">Muestreo <output id="labFsv"></output></label><input id="labFs" type="range" min="5" max="30" step="1" value="24"></div>
+          </div>
+        </section>
+        <div class="columna">
+          <section class="crema" id="infoParte"></section>
+          <section class="panel">
+            <div class="panel-cab"><h2>Ficha de la especie</h2></div>
+            <div class="panel-cuerpo"><p class="texto" id="fichaEspecie"></p></div>
+          </section>
+          <section class="panel">
+            <div class="panel-cab"><h2>Experimentos</h2></div>
+            <div class="pasos">
+              <div class="paso"><i>01</i><div><h3>Sigue la punta del ala</h3><p>Con Trayectoria activa, compara la bajada y la subida del ala y observa cómo se recoge al subir.</p></div></div>
+              <div class="paso"><i>02</i><div><h3>Fuerza durante el aleteo</h3><p>Observa la flecha naranja: este modelo simplificado genera todo el soporte durante la bajada.</p></div></div>
+              <div class="paso"><i>03</i><div><h3>Aliasing visual</h3><p>Activa Ver como cámara y acerca el muestreo a una fracción de la frecuencia: ¿qué velocidad aparente ves?</p></div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- BIOINGENIERIA -->
+    <div class="vista" id="v-bioingenieria" hidden>
+      <div class="cabeza">
+        <div>
+          <p class="ceja">Bioingeniería</p>
+          <h1>Del ala al actuador.</h1>
+          <p class="bajada">Estima la potencia necesaria para sostener el vuelo y relaciónala con el actuador que sirve el alimento en la maqueta.</p>
+        </div>
+      </div>
+      <div class="rejilla r-dos">
+        <section class="panel">
+          <div class="panel-cab"><div class="titulos"><h2>Vuelo nivelado</h2><p class="sub">Potencia inducida por sostener el peso.</p></div></div>
+          <div class="controles" style="border-top:0">
+            <div class="control"><label for="bioEspecie">Partir de</label><select id="bioEspecie"></select></div>
+            <div class="control"><label for="bioM">Masa <output id="bioMv"></output></label><input id="bioM" type="range" min="30" max="100" step="1"></div>
+            <div class="control"><label for="bioR">Envergadura <output id="bioRv"></output></label><input id="bioR" type="range" min="200" max="450" step="5"></div>
+            <div class="control"><label for="bioV">Velocidad <output id="bioVv"></output></label><input id="bioV" type="range" min="3" max="20" step="0.5" value="10"></div>
+            <div class="control"><label for="bioRho">Densidad del aire <output id="bioRhov"></output></label><input id="bioRho" type="range" min="0.70" max="1.225" step="0.005" value="1.225"></div>
+          </div>
+          <div class="resultados">
+            <div class="dato"><b id="bioT"></b><span>peso, mN</span></div>
+            <div class="dato"><b id="bioA"></b><span>disco de las alas, cm²</span></div>
+            <div class="dato"><b id="bioVi"></b><span>velocidad inducida, m/s</span></div>
+            <div class="dato"><b id="bioP"></b><span>potencia inducida, mW</span></div>
+            <div class="dato"><b id="bioPe"></b><span>potencia, W/kg</span></div>
+            <div class="dato"><b id="bioRe"></b><span>Reynolds aprox.</span></div>
+          </div>
+          <code class="formula">T = m·g &nbsp; S = π·b²/4 &nbsp; v = T / (2ρVS) &nbsp; P = k·T·v &nbsp; k = 1,2</code>
+          <div class="panel-cuerpo">
+            <p class="texto">Sube la velocidad: la potencia inducida baja. Sumada a la potencia parásita y a la de perfil, forma la conocida curva en U del vuelo [2].</p>
+            <p class="texto"><strong>Límites.</strong> Calcula solo la potencia inducida. Reynolds usa una cuerda supuesta de b/6. La masa es un valor didáctico ajustable.</p>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><div class="titulos"><h2>El actuador de la maqueta</h2><p class="sub">Mismos cálculos que el firmware. Simulación.</p></div></div>
+          <div class="escena baja" id="escenaServo"><div class="marca">Servo y compuerta</div></div>
+          <div class="controles">
+            <div class="control"><label for="srvA">Ángulo <output id="srvAv"></output></label><input id="srvA" type="range" min="0" max="180" step="1" value="90"></div>
+          </div>
+          <div class="resultados">
+            <div class="dato"><b id="srvUs"></b><span>pulso, µs</span></div>
+            <div class="dato"><b id="srvPct"></b><span>ciclo útil, %</span></div>
+            <div class="dato"><b id="srvDuty"></b><span>duty LEDC, 14 bits</span></div>
+          </div>
+          <svg class="onda" id="srvOnda" viewBox="0 0 400 86" role="img" aria-label="Señal PWM de 50 Hz"></svg>
+          <div class="panel-cuerpo">
+            <p class="texto">El servo recibe un pulso cada 20 ms (50 Hz). El ancho del pulso, no la tensión, codifica la posición. La calibración real depende de cada servo.</p>
+          </div>
+        </section>
+      </div>
+      <section class="panel bloque">
+        <div class="panel-cab"><h2>Preguntas de discusión</h2></div>
+        <div class="pasos">
+          <div class="paso"><i>A</i><div><h3>Escalamiento</h3><p>Si dos aves tienen igual envergadura y una pesa el doble, ¿cuánto cambia su potencia inducida? Compruébalo con el cálculo.</p></div></div>
+          <div class="paso"><i>B</i><div><h3>Alimento por nivel</h3><p>¿Qué abertura y tiempo necesita cada compuerta para dosificar semillas de distinto tamaño sin atascarse?</p></div></div>
+          <div class="paso"><i>C</i><div><h3>Impacto sobre el animal</h3><p>¿Qué ruido, movimiento o tiempo de apertura podría alterar la conducta? ¿Cómo lo evaluarías éticamente antes de usarlo en campo?</p></div></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- INFORMATICA -->
+    <div class="vista" id="v-informatica" hidden>
+      <div class="cabeza">
+        <div>
+          <p class="ceja">Informática y TinyML</p>
+          <h1>Del píxel a la compuerta.</h1>
+          <p class="bajada">Recorre las decisiones de software de la placa y mide por qué un clasificador preciso puede fallar con especies raras.</p>
+        </div>
+      </div>
+      <section class="panel">
+        <div class="panel-cab"><h2>Flujo en la ESP32-CAM</h2></div>
+        <div class="flujo">
+          <div><small>01</small><b>Captura</b><span>JPEG 320×240</span></div>
+          <div><small>02</small><b>Decodificación</b><span>RGB888 en PSRAM</span></div>
+          <div><small>03</small><b>Ajuste</b><span>Recorte a la entrada del modelo</span></div>
+          <div><small>04</small><b>Inferencia</b><span>Red de Edge Impulse</span></div>
+          <div><small>05</small><b>Umbral</b><span>Clase de ave con confianza suficiente</span></div>
+          <div><small>06</small><b>Actuador</b><span>PWM, 5 s abierta</span></div>
+          <div><small>07</small><b>Registro</b><span>HTTP a Flask y base de datos</span></div>
+        </div>
+      </section>
+      <div class="rejilla r-dos bloque">
+        <section class="panel">
+          <div class="panel-cab"><div class="titulos"><h2>Softmax y umbral</h2><p class="sub">Misma regla de decisión que el firmware.</p></div></div>
+          <div class="controles" style="border-top:0">
+            <div class="control"><label for="ia0">Logit Rusty Blackbird <output id="ia0v"></output></label><input id="ia0" type="range" min="-4" max="6" step="0.1" value="3"></div>
+            <div class="control"><label for="ia1">Logit Evening Grosbeak <output id="ia1v"></output></label><input id="ia1" type="range" min="-4" max="6" step="0.1" value="1"></div>
+            <div class="control"><label for="ia2">Logit Red-cockaded <output id="ia2v"></output></label><input id="ia2" type="range" min="-4" max="6" step="0.1" value="0"></div>
+            <div class="control"><label for="ia3">Logit fondo <output id="ia3v"></output></label><input id="ia3" type="range" min="-4" max="6" step="0.1" value="0.5"></div>
+            <div class="control"><label for="iaU">Umbral <output id="iaUv"></output></label><input id="iaU" type="range" min="0.5" max="0.99" step="0.01" value="0.75"></div>
+          </div>
+          <div class="panel-cuerpo" id="iaBarras" style="border-top:1px solid var(--linea)"></div>
+          <p class="veredicto" id="iaDecision" role="status"></p>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><div class="titulos"><h2>La trampa de la especie rara</h2><p class="sub">Valor predictivo según la prevalencia.</p></div></div>
+          <div class="controles" style="border-top:0">
+            <div class="control"><label for="vpP">Prevalencia <output id="vpPv"></output></label><input id="vpP" type="range" min="0.1" max="50" step="0.1" value="1"></div>
+            <div class="control"><label for="vpS">Sensibilidad <output id="vpSv"></output></label><input id="vpS" type="range" min="50" max="99.9" step="0.1" value="90"></div>
+            <div class="control"><label for="vpE">Especificidad <output id="vpEv"></output></label><input id="vpE" type="range" min="50" max="99.9" step="0.1" value="95"></div>
+          </div>
+          <div class="resultados">
+            <div class="dato"><b id="vpVpp"></b><span>detecciones correctas</span></div>
+            <div class="dato"><b id="vpVp"></b><span>verdaderos positivos</span></div>
+            <div class="dato"><b id="vpFp"></b><span>falsos positivos</span></div>
+            <div class="dato"><b id="vpFn"></b><span>falsos negativos</span></div>
+          </div>
+          <code class="formula">VPP = VP / (VP + FP) &nbsp; por cada 10 000 observaciones</code>
+          <div class="panel-cuerpo"><p class="texto">Con una especie poco frecuente, los falsos positivos de las especies comunes pueden superar a los aciertos. La exactitud global no revela este problema.</p></div>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><div class="titulos"><h2>Muestreo y aliasing</h2><p class="sub">Por qué la cámara no mide el aleteo.</p></div></div>
+          <div class="controles" style="border-top:0">
+            <div class="control"><label for="nyF">Aleteo <output id="nyFv"></output></label><input id="nyF" type="range" min="5" max="40" step="1" value="14"></div>
+            <div class="control"><label for="nyS">Cámara <output id="nySv"></output></label><input id="nyS" type="range" min="2" max="60" step="1" value="30"></div>
+          </div>
+          <svg class="onda" id="nyOnda" viewBox="0 0 400 86" role="img" aria-label="Señal del aleteo y frecuencia aparente"></svg>
+          <div class="resultados">
+            <div class="dato"><b id="nyApar"></b><span>frecuencia aparente, Hz</span></div>
+            <div class="dato"><b id="nyMin"></b><span>muestreo mínimo, fps</span></div>
+          </div>
+          <code class="formula">f_aparente = |f − round(f / fs)·fs| &nbsp; Nyquist: fs &gt; 2f</code>
+        </section>
+        <section class="panel">
+          <div class="panel-cab"><div class="titulos"><h2>Presupuesto de memoria</h2><p class="sub">Tamaño de un tensor de imagen sin comprimir.</p></div></div>
+          <div class="controles" style="border-top:0">
+            <div class="control"><label for="memL">Lado de entrada <output id="memLv"></output></label><input id="memL" type="range" min="32" max="320" step="8" value="96"></div>
+            <div class="control"><label for="memC">Canales</label><select id="memC"><option value="3">3, RGB</option><option value="1">1, gris</option></select></div>
+            <div class="control"><label for="memT">Tipo de dato</label><select id="memT"><option value="1">int8, cuantizado</option><option value="4">float32</option></select></div>
+          </div>
+          <div class="resultados">
+            <div class="dato"><b id="memB"></b><span>KiB de entrada</span></div>
+            <div class="dato"><b>225</b><span>KiB del búfer RGB 320×240</span></div>
+          </div>
+          <div class="panel-cuerpo"><p class="texto">Cuantizar a int8 reduce a la cuarta parte el almacenamiento de cada valor respecto a float32. El búfer RGB del firmware vive en PSRAM; la memoria que realmente requiere el modelo la indica Edge Impulse al exportarlo.</p></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- DATOS -->
+    <div class="vista" id="v-datos" hidden>
+      <div class="cabeza">
+        <div>
+          <p class="ceja">Registro de campo</p>
+          <h1>Cada visita, como dato.</h1>
+          <p class="bajada">Qué aves llegan, cuándo y por qué compuerta. La hora es la de Lima.</p>
+        </div>
+      </div>
+      <div class="rejilla r-tres">
+        <section class="panel"><div class="panel-cab"><h2>Visitas por ave</h2></div><div id="gAve" class="barras"></div></section>
+        <section class="panel"><div class="panel-cab"><div class="titulos"><h2>Visitas por día</h2><p class="sub">Últimos 14 días</p></div></div><div class="grafico" id="gDia"></div><details><summary>Ver datos</summary><div id="tDia" class="tabla-scroll"></div></details></section>
+        <section class="panel"><div class="panel-cab"><div class="titulos"><h2>Visitas por hora</h2><p class="sub">Horas del día</p></div></div><div class="grafico" id="gHora"></div><details><summary>Ver datos</summary><div id="tHora" class="tabla-scroll"></div></details></section>
+      </div>
+      <section class="panel bloque">
+        <div class="panel-cab"><div class="titulos"><h2>Historial</h2><p class="sub">Últimos 50 registros</p></div></div>
+        <div class="tabla-scroll">
+          <table>
+            <thead><tr><th>Foto</th><th>Fecha y hora</th><th>Ave</th><th>Confianza</th><th>Compuerta</th><th>Origen</th></tr></thead>
+            <tbody id="historialFilas"></tbody>
+          </table>
+        </div>
+        <p id="historialVacio" class="vacio" hidden>Sin registros todavía.</p>
+      </section>
+    </div>
+
+    <section class="panel bloque" id="referencias" hidden>
+      <div class="panel-cab"><h2>Referencias</h2></div>
+      <ol class="refs">
+        <li>Tobalske (2007). <a href="https://umimpact.umt.edu/en/publications/biomechanics-of-bird-flight/" target="_blank" rel="noopener">Biomechanics of bird flight</a>. J. Exp. Biol. 210.</li>
+        <li><a href="https://cob.silverchair.com/jeb/article-split/212/10/1421/18253/MECHANICS-OF-BIRD-FLIGHT-THE-POWER-CURVE-OF-A" target="_blank" rel="noopener">Mechanics of bird flight: the power curve</a>. J. Exp. Biol. 212.</li>
+        <li><a href="https://www.allaboutbirds.org/guide/rusbla" target="_blank" rel="noopener">Rusty Blackbird</a>, Cornell Lab of Ornithology.</li>
+        <li><a href="https://www.birds.cornell.edu/landtrust/evening-grosbeak-evgr/" target="_blank" rel="noopener">Evening Grosbeak</a>, Cornell Lab of Ornithology.</li>
+        <li><a href="https://www.fws.gov/node/82232" target="_blank" rel="noopener">Reclassification of the Red-cockaded Woodpecker</a>, U.S. Fish and Wildlife Service.</li>
+      </ol>
+    </section>
+    <section class="panel bloque" id="equipo">
+      <div class="panel-cab equipo-cab">
+        <div class="titulos"><h2>Equipo del proyecto</h2><p class="sub">Universidad de Ingeniería y Tecnología · Proyectos Interdisciplinarios II</p></div>
+        <img src="/static/utec.png" alt="UTEC">
+      </div>
+      <div class="equipo-roles">
+        <div class="rol"><p class="ceja">Sistemas de la información</p><h3>Fabricio Raúl Ricapa Pérez Roca</h3></div>
+        <div class="rol"><p class="ceja">Mecatrónica</p><h3>Jose Carlos Carrillo Gonzalez</h3><h3>Gabriel Alejandro García Bringas</h3></div>
+        <div class="rol"><p class="ceja">Mecánica</p><h3>Alejandro Cilloniz Castillo</h3></div>
+        <div class="rol"><p class="ceja">Ciberseguridad</p><h3>Camila Belén Pichilingue Orbe</h3><h3>Bruce Enrique Guzmán Garay</h3></div>
+      </div>
+    </section>
+  </main>
+  <footer>Guardián de Aves en Peligro de Extinción · UTEC · Proyectos Interdisciplinarios II · Los modelos 3D son ilustrativos.</footer>
+</div>
+
+<dialog id="dlgAcceso" aria-labelledby="tituloAcceso">
+  <div class="dlg">
+    <p class="ceja">Control</p>
+    <h2 id="tituloAcceso">Abrir compuertas</h2>
+    <p>Solo el equipo puede mover las compuertas reales.</p>
+    <form id="formAcceso">
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <p id="errorAcceso" role="alert"></p>
+      <div class="acciones">
+        <button id="btnCancelar" class="btn" type="button">Cancelar</button>
+        <button class="btn naranja" type="submit">Entrar</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<dialog id="dlgGuia" aria-labelledby="tituloGuia">
+  <div class="dlg">
+    <p class="ceja">Cómo funciona</p>
+    <h2 id="tituloGuia">Dos mundos, un comedero</h2>
+    <ol>
+      <li>La ESP32-CAM clasifica cada imagen sin depender de internet.</li>
+      <li>Si reconoce un ave, abre la compuerta de su piso y envía la foto al servidor.</li>
+      <li>Esta web muestra el registro y permite abrir compuertas reales con contraseña.</li>
+      <li>Los modelos 3D y las calculadoras son material educativo: no accionan la maqueta.</li>
+    </ol>
+    <div class="acciones"><button id="btnCerrarGuia" class="btn naranja" type="button">Entendido</button></div>
+  </div>
+</dialog>
+<div id="tip" hidden></div>
+<script type="module" src="/static/panel.js"></script>
+</body>
+</html>

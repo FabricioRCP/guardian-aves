@@ -1,0 +1,13 @@
+# Datos privados: nunca al repositorio
+servidor/.env
+servidor/comedero.db
+*.zip
+info_proyecto/
+cosas_mecatronica/
+.claude/
+poster/*.pptx
+
+# Entornos y temporales
+.venv/
+__pycache__/
+*.pyc

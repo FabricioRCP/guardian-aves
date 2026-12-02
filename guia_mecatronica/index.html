@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Guardián de Aves en Peligro de Extinción · Guía de Mecatrónica</title>
+<script type="importmap">{"imports":{"three":"/static/vendor/three.module.js"}}</script>
+<style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(/static/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(/static/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url(/static/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
+  :root { color-scheme: dark; --naranja: #f06b30; --fondo: #1d1b18; --panel: #25221e; --tinta: #ece5d7; --apagado: #a69d8b; --linea: #4b453b; --rejilla: rgba(236,229,215,.043); --cond: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; padding: 0 16px; color: var(--tinta); background-color: var(--fondo); background-image: linear-gradient(var(--rejilla) 1px, transparent 1px), linear-gradient(90deg, var(--rejilla) 1px, transparent 1px); background-size: 24px 24px; font: 15px/1.6 "IBM Plex Mono", ui-monospace, Consolas, monospace; }
+  h1, h2, h3, .btn, .ceja, th { font-family: var(--cond); text-transform: uppercase; }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  a { color: var(--naranja); }
+  code { background: #14130f; padding: 1px 5px; font-size: .92em; }
+  .ancho { max-width: 1000px; margin: 0 auto; }
+  .signband { margin: 0 -16px; padding: 12px 16px; background: #ece5d7; color: #1d1b18; border-bottom: 6px solid var(--naranja); position: sticky; top: 0; z-index: 8; }
+  .signband .ancho { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .marca-sup { display: flex; gap: 12px; align-items: center; }
+  .marca-sup img { height: 44px; display: block; }
+  .marca-sup b { display: block; font: 700 23px/1.1 var(--cond); letter-spacing: .03em; text-transform: uppercase; }
+  .marca-sup span { font-size: 12px; color: #4b453b; }
+  .progreso { flex: 0 1 230px; font-size: 12px; }
+  .progreso div { height: 8px; border: 1px solid #1d1b18; margin-top: 3px; }
+  .progreso i { display: block; height: 100%; width: 0; background: var(--naranja); transition: width .2s; }
+  .portada { padding: 34px 0 20px; border-bottom: 1.33px solid var(--tinta); }
+  .ceja { font-size: 16px; font-weight: 600; letter-spacing: .08em; color: var(--apagado); }
+  .ceja b { color: var(--naranja); margin-right: 8px; }
+  h1 { font-size: clamp(38px, 7vw, 62px); line-height: 1.02; font-weight: 700; margin-top: 4px; }
+  .bajada { color: var(--apagado); font-size: 16px; margin-top: 10px; max-width: 720px; }
+  section { padding-top: 46px; scroll-margin-top: 72px; }
+  h2 { font-size: clamp(28px, 4.4vw, 38px); line-height: 1.08; font-weight: 700; margin-top: 2px; }
+  h3 { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+  .lead { color: var(--apagado); margin-top: 8px; max-width: 760px; }
+  .panel { background: var(--panel); border: 1.33px solid var(--tinta); margin-top: 16px; }
+  .cuerpo { padding: 14px; }
+  .rejilla { display: grid; gap: 16px; }
+  .r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .r2, .r4 { grid-template-columns: minmax(0, 1fr); } }
+  .tarjeta { padding: 14px; background: var(--panel); border: 1px solid var(--linea); }
+  .tarjeta p { color: var(--apagado); font-size: 14px; margin-top: 4px; }
+  .tarjeta small { color: var(--naranja); font: 600 15px var(--cond); text-transform: uppercase; letter-spacing: .05em; }
+  .escena { position: relative; height: 470px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .escena.baja { height: 280px; }
+  .escena canvas { display: block; }
+  .pines { position: absolute; inset: 0; pointer-events: none; }
+  .pin { position: absolute; left: 0; top: 0; white-space: nowrap; background: var(--naranja); color: #1d1b18; font-size: 12px; font-weight: 600; padding: 0 6px; border: 1px solid #1d1b18; }
+  .pista { padding: 7px 14px; border-top: 1px solid var(--linea); color: var(--apagado); font-size: 12px; }
+  .btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: transparent; border: 1.33px solid var(--tinta); color: var(--tinta); padding: 8px 14px; font-size: 17px; font-weight: 600; letter-spacing: .04em; line-height: 1.1; }
+  .btn:hover:not(:disabled) { background: var(--tinta); color: var(--fondo); }
+  .btn.n { background: var(--naranja); border-color: var(--naranja); color: #1d1b18; }
+  .btn.n:hover:not(:disabled) { background: #ff8450; color: #1d1b18; border-color: #ff8450; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--linea); align-items: center; }
+  .paso-info { padding: 14px; border-top: 1.33px solid var(--tinta); min-height: 150px; }
+  .paso-info h3 { font-size: 26px; margin-top: 2px; }
+  .paso-info p { margin-top: 6px; }
+  .paso-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--linea); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th { text-align: left; font-size: 16px; font-weight: 600; color: var(--apagado); letter-spacing: .04em; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  .tabla { overflow-x: auto; }
+  .ok { display: flex; gap: 10px; align-items: flex-start; padding: 8px 14px; border-bottom: 1px solid var(--linea); }
+  .ok:last-child { border-bottom: 0; }
+  .ok input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--naranja); flex: none; }
+  .ok label { cursor: pointer; }
+  .peligro { background: #ece5d7; color: #1d1b18; border-bottom: 6px solid var(--naranja); padding: 14px; margin-top: 16px; }
+  .peligro h3 { font-size: 24px; }
+  .peligro ul { margin-top: 6px; padding-left: 20px; }
+  .peligro li + li { margin-top: 4px; }
+  .pasos-lista { padding: 14px 14px 14px 36px; }
+  .pasos-lista li + li { margin-top: 8px; }
+  .chip { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+  svg#pinout { display: block; width: 100%; height: auto; }
+  svg.esquema { display: block; width: 100%; height: auto; margin-top: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--naranja); }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 8px 14px; color: var(--apagado); font-size: 13px; }
+  .indice { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  pre { margin: 10px 0 0; background: #14130f; padding: 10px; overflow-x: auto; font-size: 13px; }
+  details.codigo { border-bottom: 1px solid var(--linea); }
+  details.codigo:last-child { border-bottom: 0; }
+  details.codigo summary { cursor: pointer; padding: 11px 14px; font: 600 20px/1.2 var(--cond); text-transform: uppercase; letter-spacing: .03em; }
+  details.codigo summary:hover { color: var(--naranja); }
+  .codigo-cuerpo { padding: 0 14px 14px; }
+  .codigo-cuerpo ul { margin: 10px 0 0; padding-left: 20px; color: var(--apagado); font-size: 14px; }
+  .codigo-cuerpo li + li { margin-top: 5px; }
+  .codigo-cuerpo li code, .codigo-cuerpo p code { color: var(--tinta); }
+  .selector { width: 100%; margin-top: 4px; padding: 6px 8px; font: inherit; background: var(--panel); color: var(--tinta); border: 1.33px solid var(--tinta); }
+  .traza { margin: 0; padding: 12px 14px 12px 42px; border-top: 1px solid var(--linea); }
+  .traza li { padding: 4px 0; }
+  .traza li.clave { color: var(--naranja); font-weight: 600; }
+  .traza li code { color: var(--tinta); }
+  footer { color: var(--apagado); font-size: 12px; padding: 40px 0 34px; }
+</style>
+</head>
+<body>
+<header class="signband">
+  <div class="ancho">
+    <div class="marca-sup">
+      <img src="/static/utec.png" alt="UTEC">
+      <div><b>Guardián de Aves en Peligro de Extinción</b><span>Guía interna de Mecatrónica</span></div>
+    </div>
+    <div class="progreso"><span id="progresoTexto">0 tareas</span><div><i id="progresoBarra"></i></div></div>
+  </div>
+</header>
+
+<main class="ancho">
+  <div class="portada">
+    <p class="ceja">Para Jose Carlos y Gabriel</p>
+    <h1>Tu misión: que la maqueta cobre vida.</h1>
+    <p class="bajada">Esta guía parte desde cero. Al terminarla entenderás cómo funciona Guardián de Aves en Peligro de Extinción, habrás armado el circuito y comprobado que las compuertas responden. Ve en orden y marca cada tarea.</p>
+    <nav class="indice" aria-label="Contenido">
+      <a class="btn" href="#proyecto">1 Proyecto</a><a class="btn" href="#conceptos">2 Conceptos</a><a class="btn" href="#materiales">3 Materiales</a><a class="btn" href="#placa">4 La placa</a><a class="btn" href="#software">5 Software</a><a class="btn" href="#codigo">6 Código</a><a class="btn" href="#circuito">7 Circuito 3D</a><a class="btn" href="#pruebas">8 Pruebas</a><a class="btn" href="#ajustes">9 Ajustes</a><a class="btn" href="#problemas">10 Problemas</a><a class="btn n" href="#entrega">11 Entrega</a>
+    </nav>
+  </div>
+
+  <section id="proyecto">
+    <p class="ceja"><b>01</b>El proyecto</p>
+    <h2>Un comedero que reconoce a cada ave.</h2>
+    <p class="lead">Un edificio de 3 pisos tiene una compuerta por piso. Una cámara mira a las aves; cuando reconoce una especie, abre el piso que le corresponde, deja salir el alimento y registra la visita.</p>
+    <div class="panel">
+      <div class="escena" id="escenaEdificio"></div>
+      <div class="botones"><span style="color:var(--apagado);font-size:13px">Simula una visita:</span><button class="btn" data-piso="1" type="button">Piso 1</button><button class="btn" data-piso="2" type="button">Piso 2</button><button class="btn" data-piso="3" type="button">Piso 3</button></div>
+      <p class="pista">Modelo ilustrativo. Arrastra para girarlo y usa la rueda para acercar. También puedes arrastrar las aves.</p>
+    </div>
+    <div class="panel"><div class="tabla"><table>
+      <thead><tr><th>Nivel</th><th>Ave (etiqueta del modelo)</th><th>Alimento</th><th>Servo</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Rusty Blackbird</td><td>Semillas grandes</td><td>IO13</td></tr>
+        <tr><td>2</td><td>Evening Grosbeak</td><td>Mezcla media</td><td>IO14</td></tr>
+        <tr><td>3</td><td>Red-cockaded Woodpecker</td><td>Alpiste</td><td>IO15</td></tr>
+      </tbody>
+    </table></div></div>
+    <div class="rejilla r4" style="margin-top:16px">
+      <div class="tarjeta"><small>1 · Ojos</small><h3>Cámara</h3><p>Toma imágenes continuamente.</p></div>
+      <div class="tarjeta"><small>2 · Cerebro</small><h3>ESP32-CAM</h3><p>Un modelo de machine learning decide qué ave ve.</p></div>
+      <div class="tarjeta"><small>3 · Músculos</small><h3>Servos</h3><p>Abren la compuerta 5 s y la cierran.</p></div>
+      <div class="tarjeta"><small>4 · Memoria</small><h3>Web</h3><p>Guarda foto, especie, fecha y hora.</p></div>
+    </div>
+    <div class="panel"><div class="cuerpo">
+      <h3>Una visita, segundo a segundo</h3>
+      <ol style="margin-top:8px;padding-left:22px;color:var(--apagado)">
+        <li>La placa toma una foto y su modelo calcula la confianza de cada clase.</li>
+        <li>Si una clase de ave supera el <strong style="color:var(--tinta)">75 %</strong>, elige su piso.</li>
+        <li>El servo gira 90° y abre la compuerta.</li>
+        <li>Mientras tanto, la placa envía la foto por Wi-Fi a la laptop.</li>
+        <li>A los 5 segundos cierra, y a los 2 segundos más vuelve a mirar.</li>
+      </ol>
+      <p style="margin-top:10px">La decisión la toma la placa, no internet: aunque se corte el Wi-Fi, la compuerta sigue funcionando.</p>
+    </div></div>
+    <div class="panel"><div class="ok"><input class="tarea" type="checkbox" id="t1"><label for="t1">Entiendo qué hace cada parte y puedo explicar una visita con mis palabras.</label></div></div>
+  </section>
+
+  <section id="conceptos">
+    <p class="ceja"><b>02</b>Conceptos</p>
+    <h2>Las palabras que vas a usar.</h2>
+    <div class="rejilla r2" style="margin-top:16px">
+      <div class="tarjeta"><h3>Pin o GPIO</h3><p>Patita de la placa por donde entra o sale una señal. <code>IO13</code> significa GPIO número 13.</p></div>
+      <div class="tarjeta"><h3>5V y 3.3V</h3><p>Niveles de tensión. Los servos y la placa se alimentan con 5 V aquí. No conectes 5 V a un pin de señal ni a 3V3.</p></div>
+      <div class="tarjeta"><h3>GND o tierra</h3><p>El punto común de referencia, el “0 V”. Todo el circuito debe compartir la misma tierra.</p></div>
+      <div class="tarjeta"><h3>Protoboard</h3><p>Tablero para conectar sin soldar. Los huecos de una columna están unidos por dentro.</p></div>
+      <div class="tarjeta"><h3>Firmware</h3><p>El programa que queda guardado dentro de la placa.</p></div>
+      <div class="tarjeta"><h3>Clase y confianza</h3><p>La clase es lo que el modelo cree ver; la confianza, qué tan seguro está, de 0 a 100 %.</p></div>
+    </div>
+    <div class="panel">
+      <div class="rejilla r2" style="gap:0">
+        <div class="escena baja" id="escenaServo"></div>
+        <div class="cuerpo">
+          <h3>PWM: cómo se le habla a un servo</h3>
+          <p style="color:var(--apagado);font-size:14px;margin-top:6px">El servo recibe un pulso cada 20 ms. El ancho de ese pulso le indica a qué ángulo ir. No gira libremente: va a una posición y la mantiene.</p>
+          <label for="srvA" style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px">Ángulo <output id="srvAv"></output></label>
+          <input id="srvA" type="range" min="0" max="180" step="1" value="90">
+          <p style="margin-top:8px">Pulso calculado: <strong id="srvUs"></strong></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="materiales">
+    <p class="ceja"><b>03</b>Materiales</p>
+    <h2>Reúne esto antes de empezar.</h2>
+    <div class="panel">
+      <div class="ok"><input class="tarea" type="checkbox" id="m1"><label for="m1"><strong>1 ESP32-CAM AI-Thinker</strong> con su cámara y antena interna.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="m2"><label for="m2"><strong>1 programador USB-serial FTDI</strong> con selector de 5 V, o una base ESP32-CAM-MB.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="m3"><label for="m3"><strong>3 microservos SG90</strong>, uno por compuerta.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="m4"><label for="m4"><strong>1 fuente de 5 V, 2 A o más.</strong> No uses el USB de la laptop para los servos.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="m5"><label for="m5"><strong>1 protoboard</strong> y cables jumper macho-macho y macho-hembra.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="m6"><label for="m6"><strong>1 capacitor electrolítico</strong> de 470 a 1000 µF y 10 V o más. Recomendado.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="m7"><label for="m7"><strong>Laptop con Arduino IDE</strong> y un celular para compartir datos en 2.4 GHz.</label></div>
+    </div>
+    <div class="panel">
+      <figure>
+        <img src="/guia-mecatronica-x7q2m9/protoboard.jpg" alt="Servo azul conectado con cables a un protoboard y a una placa pequeña" loading="lazy">
+        <figcaption>Foto del prototipo anterior del equipo: así lucen un servo y un protoboard. Tenía un Arduino Nano y un solo servo; no copies estas conexiones, sigue la guía 3D.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="placa">
+    <p class="ceja"><b>04</b>La placa</p>
+    <h2>Aprende a leer la ESP32-CAM.</h2>
+    <p class="lead">Solo usarás algunos pines. Antes de conectar nada, compara este mapa con las letras impresas en tu propia placa: si no coinciden, manda lo que dice tu placa.</p>
+    <div class="panel"><div class="cuerpo"><svg id="pinout" viewBox="-30 0 760 372" role="img" aria-label="Mapa de pines de la ESP32-CAM"></svg></div>
+      <p class="pista"><span class="chip" style="background:#d4352b"></span>Energía <span class="chip" style="background:#14130f;border:1px solid #ece5d7;margin-left:10px"></span>Tierra <span class="chip" style="background:#f06b30;margin-left:10px"></span>Servos <span class="chip" style="background:#6fa3d9;margin-left:10px"></span>Programación <span class="chip" style="background:#e2ac3c;margin-left:10px"></span>Modo carga. Orden según <a href="https://randomnerdtutorials.com/esp32-cam-ai-thinker-pinout/" target="_blank" rel="noopener">Random Nerd Tutorials</a>.</p>
+    </div>
+    <div class="panel"><div class="ok"><input class="tarea" type="checkbox" id="p1"><label for="p1">Ubiqué en mi placa real 5V, GND, IO13, IO14, IO15, IO0, U0R y U0T.</label></div></div>
+    <div class="peligro"><h3>Regla de los pines 13, 14 y 15</h3><p>También los usa el lector de memoria. La tarjeta microSD debe estar <strong>fuera</strong> de la placa.</p></div>
+  </section>
+
+  <section id="software">
+    <p class="ceja"><b>05</b>Software</p>
+    <h2>Prepara Arduino IDE.</h2>
+    <div class="panel">
+      <div class="ok"><input class="tarea" type="checkbox" id="s1"><label for="s1">Instala <strong>Arduino IDE 2</strong> desde arduino.cc.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="s2"><label for="s2">En <em>File &gt; Preferences</em>, agrega esta URL de placas adicionales. Luego instala <strong>esp32 by Espressif</strong> en <em>Boards Manager</em>.<pre>https://espressif.github.io/arduino-esp32/package_esp32_index.json</pre></label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="s3"><label for="s3">Agrega la librería del modelo: <em>Sketch &gt; Include Library &gt; Add .ZIP Library</em> y elige el ZIP de <code>Detector_aves_inferencing</code> exportado desde Edge Impulse.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="s4"><label for="s4"><a href="/guia-mecatronica-x7q2m9/comedero_esp32cam.ino" download>Descarga el firmware</a> y guárdalo dentro de una carpeta llamada <code>comedero_esp32cam</code>. Ábrelo con Arduino IDE.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="s5"><label for="s5">Elige <em>Tools &gt; Board &gt; AI Thinker ESP32-CAM</em> y <em>Partition Scheme &gt; Huge APP</em>.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="s6"><label for="s6">No instales librerías de servos: el firmware no las usa y podrían interferir con la cámara.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="s7"><label for="s7">Presiona <strong>Verify</strong> (✓) y confirma que compila.</label></div>
+    </div>
+    <div class="panel"><div class="cuerpo">
+      <h3>Cambia solo estas 4 líneas</h3>
+      <pre>const char *WIFI_SSID = "NOMBRE_DEL_HOTSPOT";
+const char *WIFI_PASS = "CLAVE_DEL_HOTSPOT";
+const String SERVIDOR = "http://IP_DE_LA_LAPTOP:5000";
+const char *CLAVE_PLACA = "PEDIR_A_FABRICIO";</pre>
+      <p style="color:var(--apagado);font-size:14px;margin-top:8px">El hotspot debe funcionar en 2.4 GHz. Fabricio te dará por privado la IP de su laptop y la clave de la placa: no las publiques en grupos ni en capturas.</p>
+    </div></div>
+  </section>
+
+  <section id="codigo">
+    <p class="ceja"><b>06</b>El código</p>
+    <h2>Entiende el programa, parte por parte.</h2>
+    <p class="lead">No necesitas memorizarlo. Primero ubica las partes, luego recorre una vuelta del programa y abre cada bloque. Los fragmentos son copia exacta del archivo que cargarás.</p>
+    <div class="panel"><div class="tabla"><table>
+      <thead><tr><th>Parte del archivo</th><th>Qué hace</th><th>¿La modificas?</th></tr></thead>
+      <tbody>
+        <tr><td>AJUSTAR ANTES DE CARGAR</td><td>Wi-Fi, servidor y clave</td><td>Sí, siempre</td></tr>
+        <tr><td>AVES Y NIVELES</td><td>Qué ave abre cada nivel</td><td>Si cambian las etiquetas</td></tr>
+        <tr><td>CALIBRACION</td><td>Umbral, ángulos y tiempos</td><td>Sí, al probar</td></tr>
+        <tr><td>PINES DE LA CAMARA</td><td>Conexiones internas de la placa</td><td>No</td></tr>
+        <tr><td>SERVOS</td><td>Genera las señales</td><td>No</td></tr>
+        <tr><td>COMUNICACION</td><td>Habla con la web</td><td>No</td></tr>
+        <tr><td>SETUP y LOOP</td><td>Arranque y ciclo principal</td><td>Solo para leerlo</td></tr>
+        <tr><td>CAMARA Y MODELO</td><td>Captura y análisis de imagen</td><td>No</td></tr>
+      </tbody>
+    </table></div></div>
+
+    <div class="panel">
+      <div class="cuerpo">
+        <h3>Recorre una vuelta de loop()</h3>
+        <p style="color:var(--apagado);font-size:14px;margin-top:6px">Cambia la situación y mira qué líneas ejecutaría la placa.</p>
+        <div class="rejilla r2" style="margin-top:12px">
+          <div>
+            <label for="trzClase" style="font-size:13px">Lo que ve el modelo</label>
+            <select id="trzClase" class="selector">
+              <option>Rusty Blackbird</option><option>Evening Grosbeak</option><option>Red-cockaded Woodpecker</option><option>Otra ave sin nivel</option><option>fondo</option>
+            </select>
+          </div>
+          <div>
+            <label for="trzConf" style="display:flex;justify-content:space-between;font-size:13px">Confianza <output id="trzConfV"></output></label>
+            <input id="trzConf" type="range" min="0" max="1" step="0.01" value="0.9">
+          </div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input id="trzWeb" type="checkbox" style="accent-color:var(--naranja);width:18px;height:18px">Alguien presionó “Abrir” en la web, piso 2</label>
+      </div>
+      <ol id="traza" class="traza" aria-live="polite"></ol>
+    </div>
+
+    <div class="panel">
+      <details class="codigo">
+        <summary>1 · Librerías</summary>
+        <div class="codigo-cuerpo">
+          <p>Son piezas de código ya hechas que el programa reutiliza.</p>
+          <pre>#include &lt;Detector_aves_inferencing.h&gt;
+#include "edge-impulse-sdk/dsp/image/image.hpp"
+
+#include "esp_camera.h"     // Control de la camara.
+#include "driver/ledc.h"    // Generador de PWM del ESP32, usado para los servos.
+#include &lt;WiFi.h&gt;
+#include &lt;WiFiClientSecure.h&gt;
+#include &lt;HTTPClient.h&gt;     // Para hablar con el servidor Flask.</pre>
+          <ul><li><code>#include</code> trae una librería al programa.</li><li><code>Detector_aves_inferencing.h</code> es el modelo entrenado en Edge Impulse.</li><li><code>ledc.h</code> genera las señales de los servos y <code>HTTPClient.h</code> habla con el servidor.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>2 · Datos de conexión</summary>
+        <div class="codigo-cuerpo">
+          <p>Es lo primero que debes completar. El programa no puede adivinar tu red.</p>
+          <pre>// Nombre y clave del hotspot del celular. Debe ser una red de 2.4 GHz.
+const char *WIFI_SSID = "xxx";
+const char *WIFI_PASS = "xxx";
+
+// IP de la laptop donde corre el servidor, sin "/" al final.
+// Si cambias de red, la IP cambia: revisala con "ipconfig" en la laptop.
+const String SERVIDOR = "http://10.61.204.23:5000";
+
+// Debe ser identica a DEVICE_KEY en servidor/.env. Pidesela a Fabricio.
+// Si no coincide, el Monitor Serie mostrara "HTTP 401".
+const char *CLAVE_PLACA = "PEGAR_DEVICE_KEY";</pre>
+          <ul><li><code>const</code> indica que el valor no cambia mientras el programa corre.</li><li><code>SERVIDOR</code> es la dirección de la laptop que guarda las fotos.</li><li><code>CLAVE_PLACA</code> demuestra al servidor que quien envía es su placa.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>3 · Tabla de aves</summary>
+        <div class="codigo-cuerpo">
+          <p>Aquí se decide qué ave abre qué nivel. Cada línea de la tabla es una ficha.</p>
+          <pre>struct AveNivel {
+    const char *etiqueta;
+    int nivel;              // 1, 2 o 3.
+    const char *alimento;   // Solo se muestra en el Monitor Serie.
+};
+
+const AveNivel AVES[] = {
+    {"Rusty Blackbird",         1, "Semillas grandes"},
+    {"Evening Grosbeak",        2, "Mezcla media"},
+    {"Red-cockaded Woodpecker", 3, "Alpiste"},
+    {"Red-cockaed Woodpecker",  3, "Alpiste"},
+};</pre>
+          <ul><li><code>struct</code> crea un tipo de ficha con varios datos juntos.</li><li><code>AVES[]</code> es una lista de esas fichas; los corchetes vacíos dejan que el compilador cuente cuántas hay.</li><li>La etiqueta debe ser idéntica a la de Edge Impulse. Una letra distinta y el ave queda sin nivel.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>4 · Calibración</summary>
+        <div class="codigo-cuerpo">
+          <p>Estos valores se ajustan probando en la maqueta real.</p>
+          <pre>// Confianza minima para aceptar un ave: 0.75 = 75 %. Sube este valor si hay
+// falsas detecciones; bajalo si no reconoce aves que si estan.
+const float UMBRAL_CONFIANZA = 0.75;
+
+// Cada posicion es un nivel: [0] = nivel 1, [1] = nivel 2, [2] = nivel 3.
+const uint8_t PIN_SERVO[3]      = {13, 14, 15};
+const int     ANGULO_CERRADO[3] = {0, 0, 0};    // Ajusta si no cierra bien.
+const int     ANGULO_ABIERTO[3] = {90, 90, 90}; // Ajusta si abre poco o choca.</pre>
+          <ul><li><code>float</code> guarda decimales; <code>0.75</code> equivale a 75 %.</li><li><code>[3]</code> es una lista de 3 valores. Se cuenta desde cero: <code>PIN_SERVO[0]</code> es el pin 13.</li><li>Por eso el nivel 1 usa la posición 0, y en el código verás <code>nivel - 1</code>.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>5 · Conexión Wi-Fi en setup()</summary>
+        <div class="codigo-cuerpo">
+          <p><code>setup()</code> corre una sola vez al encender: inicia la cámara, los servos y el Wi-Fi.</p>
+          <pre>Serial.print("Conectando a Wi-Fi");
+WiFi.setSleep(false);
+WiFi.begin(WIFI_SSID, WIFI_PASS);
+// Espera hasta 20 s. Sin red el comedero sigue detectando y abriendo.
+for (int i = 0; i &lt; 40 &amp;&amp; WiFi.status() != WL_CONNECTED; i++) {
+    delay(500);
+    Serial.print(".");
+}</pre>
+          <ul><li>El <code>for</code> repite hasta 40 veces, con una espera de 500 ms: 20 segundos en total.</li><li><code>&amp;&amp;</code> significa “y”: sigue mientras falten intentos y aún no haya conexión.</li><li>Si no conecta, el programa continúa: el comedero funciona sin internet.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>6 · El modelo decide</summary>
+        <div class="codigo-cuerpo">
+          <p>Dentro de <code>loop()</code>, que se repite sin parar, se revisa la confianza de cada clase.</p>
+          <pre>// 3. Busca la primera clase de ave que supere el umbral.
+int claseAve = -1;
+for (uint16_t i = 0; i &lt; EI_CLASSIFIER_LABEL_COUNT; i++) {
+    ei_printf("  %s: %.5f\r\n", ei_classifier_inferencing_categories[i], result.classification[i].value);
+    if (claseAve &lt; 0 &amp;&amp; result.classification[i].value &gt; UMBRAL_CONFIANZA &amp;&amp;
+        esClaseDeAve(ei_classifier_inferencing_categories[i])) {
+        claseAve = i;
+    }
+}</pre>
+          <ul><li><code>claseAve = -1</code> significa “todavía no encontré ninguna”.</li><li><code>result.classification[i].value</code> es la confianza de la clase número <code>i</code>, de 0 a 1.</li><li>Solo acepta una clase que supere el umbral y que no sea <code>fondo</code> ni <code>ruido</code>.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>7 · El programa actúa</summary>
+        <div class="codigo-cuerpo">
+          <p>Según lo anterior, toma uno de dos caminos: atender a un ave o revisar si la web pidió abrir.</p>
+          <pre>if (claseAve &gt;= 0) {
+        // 4a. Hay un ave: abre su nivel, registra la visita y cierra.
+        const char *etiqueta = ei_classifier_inferencing_categories[claseAve];
+        const AveNivel *ave = buscarAve(etiqueta);
+        if (ave != nullptr) {
+            Serial.printf("Abriendo Nivel %d (%s) para %s...\n", ave-&gt;nivel, ave-&gt;alimento, etiqueta);
+        } else {
+            Serial.printf("El ave '%s' no tiene un nivel asignado.\n", etiqueta);
+        }
+        cicloCompuerta(etiqueta, result.classification[claseAve].value, ave != nullptr ? ave-&gt;nivel : 0, "auto", MS_ABIERTA_AUTO);
+        delay(MS_PAUSA_ESCANEO);  // Antes de soltar la imagen, para que la siguiente sea actual.
+    } else {
+        // 4b. No hay ave: atiende el boton "Abrir" de la web.
+        int nivelManual = sincronizar();
+        if (nivelManual &gt; 0) {
+            cicloCompuerta("manual", 1.0, nivelManual, "manual", MS_ABIERTA_MANUAL);
+        }
+    }
+}</pre>
+          <ul><li><code>ave != nullptr</code> pregunta si el ave se encontró en la tabla.</li><li><code>condición ? A : B</code> es un “si” corto: si hay ficha, usa su nivel; si no, usa 0.</li><li>Con nivel 0 la visita se registra, pero ninguna compuerta se abre.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>8 · Buscar el ave en la tabla</summary>
+        <div class="codigo-cuerpo">
+          <p>Recorre la tabla y compara cada etiqueta con la que detectó el modelo.</p>
+          <pre>// Busca la etiqueta en la tabla AVES. Devuelve nullptr si no esta.
+const AveNivel *buscarAve(const char *etiqueta) {
+    for (const AveNivel &amp;ave : AVES) {
+        if (strcmp(etiqueta, ave.etiqueta) == 0) return &amp;ave;
+    }
+    return nullptr;
+}</pre>
+          <ul><li><code>strcmp</code> compara dos textos y da 0 cuando son iguales.</li><li><code>*</code> indica un puntero: en lugar de copiar la ficha, señala dónde está.</li><li><code>nullptr</code> significa “no apunta a nada”, es decir, no se encontró.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>9 · Mover un servo</summary>
+        <div class="codigo-cuerpo">
+          <p>Convierte grados en el pulso que entiende el servo. Es la matemática de la sección 2.</p>
+          <pre>// Convierte grados en el valor que necesita el generador PWM.
+uint32_t dutyParaAngulo(int grados) {
+    uint32_t us = SERVO_US_0_GRADOS +
+                  (SERVO_US_180_GRADOS - SERVO_US_0_GRADOS) * constrain(grados, 0, 180) / 180;
+    return us * SERVO_RESOLUCION / (1000000 / SERVO_HZ);
+}
+
+void moverServo(int indice, int grados) {
+    ledc_set_duty(SERVO_MODO, canalServo(indice), dutyParaAngulo(grados));
+    ledc_update_duty(SERVO_MODO, canalServo(indice));
+}</pre>
+          <ul><li>Ejemplo con 90°: 500 + 1900 × 90 / 180 = <strong>1450 µs</strong>.</li><li>Un periodo dura 20 000 µs y se divide en 16 384 pasos: 1450 × 16 384 / 20 000 = <strong>1187</strong>.</li><li><code>ledc_set_duty</code> guarda ese valor y <code>ledc_update_duty</code> lo aplica al pin.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>10 · El ciclo de la compuerta</summary>
+        <div class="codigo-cuerpo">
+          <p>Es la función central: abre, registra, espera y cierra.</p>
+          <pre>// Abre, registra mientras esta abierta (asi el envio no alarga el ciclo) y cierra.
+// Con nivel 0 solo registra: es un ave sin compuerta asignada.
+void cicloCompuerta(const String &amp;ave, float confianza, int nivel, const char *origen,
+                    unsigned long msAbierta) {
+    unsigned long inicio = millis();
+    if (nivel &gt; 0) moverServo(nivel - 1, ANGULO_ABIERTO[nivel - 1]);
+
+    enviarRegistro(ave, confianza, nivel, origen);
+
+    if (nivel &gt; 0) {
+        unsigned long transcurrido = millis() - inicio;
+        if (transcurrido &lt; msAbierta) delay(msAbierta - transcurrido);
+        moverServo(nivel - 1, ANGULO_CERRADO[nivel - 1]);
+    }
+}</pre>
+          <ul><li><code>millis()</code> da los milisegundos desde que encendió la placa.</li><li>Resta lo que tardó el envío; así la compuerta sigue abierta 5 s en total, y no 5 s más lo que tarde la red.</li><li><code>nivel - 1</code> convierte el nivel 1, 2 o 3 en la posición 0, 1 o 2 de la lista de servos.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>11 · Enviar el registro</summary>
+        <div class="codigo-cuerpo">
+          <p>Manda la foto y sus datos al servidor por HTTP.</p>
+          <pre>void enviarRegistro(const String &amp;ave, float confianza, int nivel, const char *origen) {
+    if (fb_guardar == NULL || !iniciarPeticion("/upload")) return;
+    http.addHeader("X-Bird-Class", ave);
+    http.addHeader("X-Confidence", String(confianza, 3));
+    http.addHeader("X-Piso", String(nivel));
+    http.addHeader("X-Origen", origen);
+    int codigo = http.POST(fb_guardar-&gt;buf, fb_guardar-&gt;len);
+    Serial.printf("Registro enviado. HTTP %d\n", codigo);  // 200 = correcto.
+    http.end();
+}</pre>
+          <ul><li><code>addHeader</code> agrega datos, como una etiqueta pegada al paquete.</li><li>La foto viaja en el cuerpo con <code>http.POST</code>.</li><li><strong>200</strong> significa correcto, <strong>401</strong> clave equivocada y <strong>-1</strong> que no alcanzó la laptop.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>12 · Hablar con la web</summary>
+        <div class="codigo-cuerpo">
+          <p>Cuando no hay ave, pregunta una vez por segundo si alguien presionó “Abrir”.</p>
+          <pre>int sincronizar() {
+    if (millis() - ultimaSync &lt; MS_ENTRE_SYNC) return 0;
+    ultimaSync = millis();
+    if (!iniciarPeticion("/api/placa/sync")) return 0;
+
+    int codigo = (vivoActivo &amp;&amp; fb_guardar != NULL)
+                     ? http.POST(fb_guardar-&gt;buf, fb_guardar-&gt;len)
+                     : http.GET();
+    int nivel = 0, vivo = 0;
+    if (codigo == 200) {
+        // El servidor responde dos numeros: "nivel_a_abrir alguien_mirando".
+        sscanf(http.getString().c_str(), "%d %d", &amp;nivel, &amp;vivo);
+    } else {
+        Serial.printf("Sync fallida. HTTP %d\n", codigo);
+    }
+    http.end();
+
+    vivoActivo = vivo == 1;
+    return (nivel &gt;= 1 &amp;&amp; nivel &lt;= 3) ? nivel : 0;
+}</pre>
+          <ul><li>El servidor responde dos números. <code>2 1</code> significa: abre el nivel 2 y alguien mira la cámara.</li><li><code>sscanf</code> lee esos dos números del texto.</li><li>Si alguien mira, envía la foto actual; si no, hace una consulta vacía para ahorrar datos.</li></ul>
+        </div>
+      </details>
+      <details class="codigo">
+        <summary>13 · Liberar memoria</summary>
+        <div class="codigo-cuerpo">
+          <p>Último paso de cada vuelta, y uno de los más importantes.</p>
+          <pre>// 5. Libera la memoria; si no, la placa se queda sin ella en pocos ciclos.
+    if (fb_guardar != NULL) {
+        esp_camera_fb_return(fb_guardar);
+        fb_guardar = NULL;
+    }
+    free(snapshot_buf);
+    delay(MS_DESCANSO_ESCANEO);
+}</pre>
+          <ul><li><code>malloc</code> reservó memoria al inicio de la vuelta y <code>free</code> la devuelve.</li><li><code>esp_camera_fb_return</code> devuelve la foto a la cámara para poder tomar otra.</li><li>Si se olvida, la memoria se agota y la placa falla al poco tiempo.</li></ul>
+        </div>
+      </details>
+    </div>
+    <div class="panel">
+      <div class="ok"><input class="tarea" type="checkbox" id="k1"><label for="k1">Puedo explicar qué hace <code>setup()</code> y qué hace <code>loop()</code>.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="k2"><label for="k2">Sé qué cambiar para que la compuerta quede abierta 4 segundos en lugar de 5.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="k3"><label for="k3">Sé qué pasa si una etiqueta de la tabla <code>AVES</code> tiene un error de escritura.</label></div>
+    </div>
+  </section>
+
+  <section id="circuito">
+    <p class="ceja"><b>07</b>Circuito</p>
+    <h2>Arma todo, paso a paso en 3D.</h2>
+    <p class="lead">Avanza con los botones. Primero cargarás el programa (Etapa A) y luego armarás el circuito final (Etapa B). Las proporciones están exageradas para que se vean los pines.</p>
+    <div class="panel">
+      <div class="cuerpo">
+        <h3>Las conexiones en general</h3>
+        <p style="color:var(--apagado);font-size:14px;margin-top:6px">Hay cuatro tipos de conexión. Antes de armar, ubica cada una en este esquema.</p>
+        <svg class="esquema" viewBox="0 0 950 462" role="img" aria-label="Esquema general: la fuente alimenta las rieles, que dan energía a la placa y a los servos; la placa controla tres servos y se conecta por Wi-Fi a la laptop."><path d="M210 72H300" fill="none" stroke="#e0524d" stroke-width="3" /><text x="255" y="62" text-anchor="middle" fill="#ece5d7" font-size="13">+5 V y −</text><path d="M390 108V190" fill="none" stroke="#e0524d" stroke-width="3" /><text x="398" y="154" text-anchor="start" fill="#ece5d7" font-size="13">5V y GND de la placa</text><path d="M300 86H238V396" fill="none" stroke="#e0524d" stroke-width="3" /><text x="232" y="132" text-anchor="end" fill="#ece5d7" font-size="13">rojo y café</text><path d="M238 206H210" fill="none" stroke="#e0524d" stroke-width="3" /><path d="M238 286H210" fill="none" stroke="#e0524d" stroke-width="3" /><path d="M238 366H210" fill="none" stroke="#e0524d" stroke-width="3" /><path d="M300 226H268V222H210" fill="none" stroke="#f06b30" stroke-width="3" /><text x="290" y="219" text-anchor="end" fill="#ece5d7" font-size="13">IO13</text><path d="M300 256H268V302H210" fill="none" stroke="#f06b30" stroke-width="3" /><text x="290" y="249" text-anchor="end" fill="#ece5d7" font-size="13">IO14</text><path d="M300 286H268V382H210" fill="none" stroke="#f06b30" stroke-width="3" /><text x="290" y="279" text-anchor="end" fill="#ece5d7" font-size="13">IO15</text><path d="M390 310V380" fill="none" stroke="#a69d8b" stroke-width="3" stroke-dasharray="7 6"/><text x="398" y="348" text-anchor="start" fill="#a69d8b" font-size="13">solo para cargar</text><path d="M480 250H590" fill="none" stroke="#6fa3d9" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><text x="535" y="240" text-anchor="middle" fill="#ece5d7" font-size="13">Wi-Fi</text><path d="M730 250H770" fill="none" stroke="#6fa3d9" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M845 295V360" fill="none" stroke="#6fa3d9" stroke-width="3" /><text x="855" y="332" text-anchor="start" fill="#ece5d7" font-size="13">web</text><rect x="30" y="36" width="180" height="72" fill="#25221e" stroke="#e0524d" stroke-width="1.5"/><text x="120.0" y="69.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Fuente 5 V</text><text x="120.0" y="88.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">2 A o más</text><rect x="300" y="36" width="180" height="72" fill="#25221e" stroke="#e0524d" stroke-width="1.5"/><text x="390.0" y="69.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Rieles + y −</text><text x="390.0" y="88.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">reparten la energía</text><rect x="30" y="180" width="180" height="62" fill="#25221e" stroke="#f06b30" stroke-width="1.5"/><text x="120.0" y="208.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Servo nivel 1</text><text x="120.0" y="227.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">abre su compuerta</text><rect x="30" y="260" width="180" height="62" fill="#25221e" stroke="#f06b30" stroke-width="1.5"/><text x="120.0" y="288.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Servo nivel 2</text><text x="120.0" y="307.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">abre su compuerta</text><rect x="30" y="340" width="180" height="62" fill="#25221e" stroke="#f06b30" stroke-width="1.5"/><text x="120.0" y="368.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Servo nivel 3</text><text x="120.0" y="387.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">abre su compuerta</text><rect x="300" y="190" width="180" height="120" fill="#25221e" stroke="#ece5d7" stroke-width="1.5"/><text x="390.0" y="247.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">ESP32-CAM</text><text x="390.0" y="266.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">cámara y modelo</text><rect x="300" y="380" width="180" height="62" fill="#25221e" stroke="#a69d8b" stroke-width="1.5"/><text x="390.0" y="408.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Programador FTDI</text><text x="390.0" y="427.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">USB a la laptop</text><rect x="590" y="205" width="140" height="90" fill="#25221e" stroke="#6fa3d9" stroke-width="1.5"/><text x="660.0" y="247.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Hotspot</text><text x="660.0" y="266.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">2.4 GHz</text><rect x="770" y="205" width="150" height="90" fill="#25221e" stroke="#6fa3d9" stroke-width="1.5"/><text x="845.0" y="247.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Laptop</text><text x="845.0" y="266.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">servidor</text><rect x="770" y="360" width="150" height="82" fill="#25221e" stroke="#6fa3d9" stroke-width="1.5"/><text x="845.0" y="398.0" text-anchor="middle" fill="#ece5d7" font-size="17" font-weight="600">Navegador</text><text x="845.0" y="417.0" text-anchor="middle" fill="#a69d8b" font-size="12.5">panel web</text></svg>
+      </div>
+      <div class="tabla"><table>
+        <thead><tr><th>Tipo</th><th>Conexión</th><th>Para qué sirve</th><th>Cuándo</th></tr></thead>
+        <tbody>
+          <tr><td>Energía</td><td>Fuente +5 V → riel + → pin 5V y cable rojo de cada servo</td><td>Alimenta la placa y los servos</td><td>Circuito final</td></tr>
+          <tr><td>Tierra</td><td>Fuente − → riel − → pin GND y cable café de cada servo</td><td>Referencia común para que las señales funcionen</td><td>Circuito final</td></tr>
+          <tr><td>Señal</td><td>IO13, IO14 e IO15 → cable naranja de los servos 1, 2 y 3</td><td>Indica a cada servo a qué ángulo ir. En el código: <code>PIN_SERVO</code></td><td>Circuito final</td></tr>
+          <tr><td>Programación</td><td>FTDI: GND, VCC a 5V, TX a U0R y RX a U0T. Puente de IO0 a GND</td><td>Carga el firmware desde la laptop</td><td>Solo al cargar</td></tr>
+          <tr><td>Cámara</td><td>Cable plano en su conector de la placa</td><td>Lleva la imagen al procesador</td><td>Siempre</td></tr>
+          <tr><td>Red</td><td>Placa y laptop en el mismo hotspot. Puerto 5000</td><td>Envía fotos y recibe órdenes. En el código: <code>WIFI_SSID</code> y <code>SERVIDOR</code></td><td>Al funcionar</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="peligro">
+      <h3>Antes de tocar un cable</h3>
+      <ul>
+        <li>Desconecta toda la energía antes de mover una conexión.</li>
+        <li>Nunca conectes a la vez el 5V del programador y la fuente externa.</li>
+        <li>No conectes nada a los pines 3V3 ni VCC.</li>
+        <li>Revisa positivo y negativo dos veces antes de encender.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="escena" id="escenaCircuito"><div class="pines" id="pinesCircuito"></div></div>
+      <div class="paso-info">
+        <p class="ceja"><span id="pasoEtapa"></span> · <span id="pasoNum"></span></p>
+        <h3 id="pasoTitulo"></h3>
+        <p id="pasoTexto" role="status"></p>
+      </div>
+      <div class="paso-nav"><button class="btn" id="pasoAnt" type="button">Anterior</button><button class="btn n" id="pasoSig" type="button">Siguiente</button></div>
+    </div>
+    <div class="panel"><div class="tabla"><table>
+      <thead><tr><th>Etapa</th><th>Desde</th><th>Hasta</th><th>Cable</th></tr></thead>
+      <tbody>
+        <tr><td>A · Carga</td><td>FTDI GND</td><td>Placa GND</td><td>Negro</td></tr>
+        <tr><td>A · Carga</td><td>FTDI VCC, jumper en 5V</td><td>Placa 5V</td><td>Rojo</td></tr>
+        <tr><td>A · Carga</td><td>FTDI TX</td><td>Placa U0R</td><td>Azul</td></tr>
+        <tr><td>A · Carga</td><td>FTDI RX</td><td>Placa U0T</td><td>Amarillo</td></tr>
+        <tr><td>A · Carga</td><td>Placa IO0</td><td>Placa GND</td><td>Puente corto</td></tr>
+        <tr><td>B · Final</td><td>Fuente +5 V</td><td>Riel +</td><td>Rojo</td></tr>
+        <tr><td>B · Final</td><td>Fuente −</td><td>Riel −</td><td>Negro</td></tr>
+        <tr><td>B · Final</td><td>Placa 5V</td><td>Riel +</td><td>Rojo</td></tr>
+        <tr><td>B · Final</td><td>Placa GND</td><td>Riel −</td><td>Negro</td></tr>
+        <tr><td>B · Final</td><td>Señal servo piso 1</td><td>IO13</td><td>Naranja</td></tr>
+        <tr><td>B · Final</td><td>Señal servo piso 2</td><td>IO14</td><td>Naranja</td></tr>
+        <tr><td>B · Final</td><td>Señal servo piso 3</td><td>IO15</td><td>Naranja</td></tr>
+        <tr><td>B · Final</td><td>Rojo de cada servo</td><td>Riel +</td><td>Rojo</td></tr>
+        <tr><td>B · Final</td><td>Café de cada servo</td><td>Riel −</td><td>Café</td></tr>
+      </tbody>
+    </table></div></div>
+    <div class="panel">
+      <div class="ok"><input class="tarea" type="checkbox" id="c1"><label for="c1">Conecté el programador y cargué el firmware.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="c2"><label for="c2">Quité el puente IO0 y el programador.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="c3"><label for="c3">Armé la Etapa B y revisé cable por cable con la tabla.</label></div>
+    </div>
+  </section>
+
+  <section id="pruebas">
+    <p class="ceja"><b>08</b>Pruebas</p>
+    <h2>Comprueba en este orden.</h2>
+    <p class="lead">Para leer mensajes en la laptop, conecta el programador solo con GND, TX y RX. Su cable de 5 V queda desconectado. Abre el Monitor Serie a 115200 baudios.</p>
+    <div class="panel">
+      <div class="ok"><input class="tarea" type="checkbox" id="q1"><label for="q1"><strong>Arranque:</strong> aparece <code>Camera initialized</code>, una línea <code>Clase '…' -&gt; nivel N</code> por clase y la IP.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q2"><label for="q2"><strong>Reposo:</strong> las 3 compuertas quedan cerradas y la placa no se reinicia.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q3"><label for="q3"><strong>Cámara:</strong> durante 1 minuto siguen saliendo predicciones.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q4"><label for="q4"><strong>Conexión:</strong> la web de Fabricio muestra “Placa en línea” en menos de 20 s.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q5"><label for="q5"><strong>Botones:</strong> “Abrir” abre el piso correcto y cierra a los 3 s.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q6"><label for="q6"><strong>Detección:</strong> una imagen de cada especie abre su piso y aparece la foto en la web.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q7"><label for="q7"><strong>Energía:</strong> 20 aperturas seguidas sin reinicios ni el mensaje <code>Brownout</code>.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="q8"><label for="q8"><strong>Sin red:</strong> al apagar el hotspot, la compuerta abre igual al ver un ave.</label></div>
+    </div>
+  </section>
+
+  <section id="ajustes">
+    <p class="ceja"><b>09</b>Ajustes</p>
+    <h2>Calibra con la maqueta real.</h2>
+    <p class="lead">Están al inicio del archivo. Cambia un valor, carga otra vez y prueba.</p>
+    <div class="panel"><div class="tabla"><table>
+      <thead><tr><th>Si necesitas…</th><th>Cambia</th><th>Actual</th></tr></thead>
+      <tbody>
+        <tr><td>Que cierre o abra en otro ángulo</td><td><code>ANGULO_CERRADO</code>, <code>ANGULO_ABIERTO</code></td><td>0° y 90°</td></tr>
+        <tr><td>Menos falsas detecciones</td><td><code>UMBRAL_CONFIANZA</code></td><td>0.75</td></tr>
+        <tr><td>Cambiar qué ave abre cada nivel</td><td>Tabla <code>AVES</code></td><td>Ver sección 1</td></tr>
+        <tr><td>Más o menos tiempo abierta</td><td><code>MS_ABIERTA_AUTO</code></td><td>5000 ms</td></tr>
+        <tr><td>Evitar registros repetidos</td><td><code>MS_PAUSA_ESCANEO</code></td><td>2000 ms</td></tr>
+      </tbody>
+    </table></div></div>
+  </section>
+
+  <section id="problemas">
+    <p class="ceja"><b>10</b>Problemas</p>
+    <h2>Si algo falla, no te asustes.</h2>
+    <p class="lead">Este firmware compila, pero ustedes serán los primeros en probarlo en la placa real. Cuando falle algo, copia el mensaje del Monitor Serie y envíaselo a Fabricio.</p>
+    <div class="panel"><div class="tabla"><table>
+      <thead><tr><th>Qué ves</th><th>Qué significa</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td><code>Failed to connect</code> al cargar</td><td>No entró en modo carga</td><td>Revisa el puente IO0, cruza TX/RX y presiona RST.</td></tr>
+        <tr><td><code>Brownout</code> o se reinicia</td><td>Falta corriente</td><td>Usa la fuente externa, tierra común y capacitor.</td></tr>
+        <tr><td><code>Camera init failed</code></td><td>Cámara mal conectada</td><td>Revisa el cable plano de la cámara y la placa elegida.</td></tr>
+        <tr><td>Nunca conecta al Wi-Fi</td><td>Red o clave incorrecta</td><td>Activa 2.4 GHz y revisa nombre y clave.</td></tr>
+        <tr><td><code>HTTP -1</code></td><td>No alcanza la laptop</td><td>Revisa la IP; ambos deben estar en el mismo hotspot.</td></tr>
+        <tr><td><code>HTTP 401</code></td><td>Clave de placa distinta</td><td>Pide de nuevo la clave a Fabricio.</td></tr>
+        <tr><td>El servo vibra</td><td>Ángulo imposible o mala energía</td><td>Ajusta el ángulo y revisa la fuente.</td></tr>
+        <tr><td><code>SIN NIVEL</code> al arrancar</td><td>La etiqueta no coincide</td><td>Copia la etiqueta exacta a la tabla <code>AVES</code>.</td></tr>
+      </tbody>
+    </table></div></div>
+  </section>
+
+  <section id="entrega">
+    <p class="ceja"><b>11</b>Entrega</p>
+    <h2>Lo que Fabricio necesita de ustedes.</h2>
+    <div class="panel">
+      <div class="ok"><input class="tarea" type="checkbox" id="e1"><label for="e1">Confirmar las <strong>etiquetas exactas del modelo</strong>, sobre todo si dice “Red-cockaed” o “Red-cockaded”. Están en la librería, archivo <code>src/model-parameters/model_variables.h</code>.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="e2"><label for="e2">Confirmar que el modelo es de <strong>clasificación de imagen</strong> y distingue las tres especies.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="e3"><label for="e3">Una <strong>foto del circuito</strong> terminado.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="e4"><label for="e4">Un <strong>video</strong> abriendo cada piso desde la web.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="e5"><label for="e5">Los valores finales de <strong>ángulos y umbral</strong>.</label></div>
+      <div class="ok"><input class="tarea" type="checkbox" id="e6"><label for="e6">El registro del <strong>Monitor Serie</strong> de cualquier error.</label></div>
+    </div>
+  </section>
+</main>
+<footer class="ancho">Guardián de Aves en Peligro de Extinción · UTEC · Proyectos Interdisciplinarios II · Documento interno. Comparte este enlace solo con el equipo.</footer>
+<script type="module" src="/guia-mecatronica-x7q2m9/guia.js"></script>
+</body>
+</html>

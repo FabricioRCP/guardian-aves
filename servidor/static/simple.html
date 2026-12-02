@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comedero: prueba rápida</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f4f1ea; color: #1a1a1a; max-width: 480px; margin: auto; }
+  h1 { font-size: 22px; margin: 4px 0 12px; }
+  img { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: #222; border-radius: 10px; }
+  button, input { width: 100%; font-size: 18px; padding: 16px; margin-top: 10px; border-radius: 10px; border: 0; box-sizing: border-box; }
+  input { border: 2px solid #999; }
+  .ave { color: #fff; font-weight: 700; text-align: left; }
+  .ave small { display: block; font-weight: 400; opacity: .9; font-size: 14px; }
+  #estado { margin-top: 12px; padding: 12px; border-radius: 10px; background: #fff; font-size: 16px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<h1>Guardián de Aves: prueba rápida</h1>
+<img id="vivo" alt="Cámara del comedero en vivo">
+
+<form id="entrar">
+  <input id="clave" type="password" placeholder="Contraseña del panel" autocomplete="current-password" required>
+  <button type="submit">Entrar</button>
+</form>
+
+<div id="aves" hidden>
+  <button class="ave" style="background:#5db8a3" data-piso="1">Rusty Blackbird<small>Nivel 1 · Semillas grandes</small></button>
+  <button class="ave" style="background:#e2ac3c" data-piso="2">Evening Grosbeak<small>Nivel 2 · Mezcla media</small></button>
+  <button class="ave" style="background:#a790d6" data-piso="3">Red-cockaded Woodpecker<small>Nivel 3 · Alpiste</small></button>
+</div>
+
+<div id="estado">Comprobando la placa…</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const decir = (t) => { $("estado").textContent = t; };
+
+// Imagen en vivo: una por segundo.
+setInterval(() => {
+  const img = new Image();
+  img.onload = () => { $("vivo").src = img.src; };
+  img.src = "/api/vivo.jpg?t=" + Date.now();
+}, 1000);
+
+async function estado() {
+  const e = await (await fetch("/api/estado")).json();
+  $("aves").hidden = !e.control;
+  $("entrar").hidden = e.control;
+  if (!e.en_linea) decir("La placa no está conectada.");
+  else if (e.abierta) decir("Compuerta del nivel " + e.abierta + " abierta.");
+  else if (e.pendiente) decir("Enviando orden al nivel " + e.pendiente + "…");
+  else decir(e.control ? "Placa en línea. Elige un ave." : "Placa en línea. Escribe la contraseña.");
+}
+setInterval(estado, 1000);
+estado();
+
+$("entrar").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ clave: $("clave").value }) });
+  if (!r.ok) return decir("Contraseña incorrecta.");
+  estado();
+};
+
+for (const b of document.querySelectorAll(".ave")) {
+  b.onclick = async () => {
+    const r = await fetch("/api/abrir/" + b.dataset.piso, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    decir(r.ok ? "Llegó un " + b.firstChild.textContent + ": abriendo nivel " + b.dataset.piso + "…" : (d.error || "No se pudo abrir."));
+  };
+}
+</script>
+</body>
+</html>
